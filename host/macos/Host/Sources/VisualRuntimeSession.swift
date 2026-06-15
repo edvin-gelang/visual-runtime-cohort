@@ -27,6 +27,14 @@ public final class VisualRuntimeSession {
         host.resize(width, height)
     }
 
+    func pan(x: Float, y: Float) {
+        host.pan(x, y)
+    }
+
+    func zoom(factor: Float, pivotX: Float, pivotY: Float) {
+        host.zoom(factor, pivotX, pivotY)
+    }
+
     func tick(_ dt: Float) {
         host.tick(dt)
     }

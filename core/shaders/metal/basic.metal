@@ -12,13 +12,13 @@ struct VertexOut {
 };
 
 struct FrameUniforms {
-    float4x4 matrix;
+    float4x4 vp_matrix;
+    float4x4 temp_local2world;
 };
 
-vertex VertexOut vertex_main(VertexIn in [[stage_in]],
-                             constant FrameUniforms& frame_uniforms [[buffer(1)]]) {
+vertex VertexOut vertex_main(VertexIn in [[stage_in]], constant FrameUniforms& frame_uniforms [[buffer(1)]]) {
     VertexOut out;
-    out.position = frame_uniforms.matrix * float4(in.position, 0.0, 1.0);
+    out.position = frame_uniforms.vp_matrix * frame_uniforms.temp_local2world * float4(in.position, 0.0, 1.0);
     out.color = in.color;
     return out;
 }

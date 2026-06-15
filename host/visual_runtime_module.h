@@ -36,6 +36,15 @@ struct VisualRuntimeModule {
       api_.resize(&state_, width, height);
   }
 
+  void pan(float x, float y) {
+    if (initialized_ && api_.pan)
+      api_.pan(&state_, x, y);
+  }
+  void zoom(float factor, float pivot_x, float pivot_y) {
+    if (initialized_ && api_.zoom)
+      api_.zoom(&state_, factor, pivot_x, pivot_y);
+  }
+
   bool reloadIfChanged() {
     if (!lib_.changed())
       return false;

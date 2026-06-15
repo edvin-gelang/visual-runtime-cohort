@@ -24,7 +24,7 @@ struct SurfaceDescriptor {
   uint32_t height;
 };
 
-constexpr uint32_t VISUAL_RUNTIME_API_VERSION = 4;
+constexpr uint32_t VISUAL_RUNTIME_API_VERSION = 7;
 
 struct VisualRuntimeAPI {
   uint32_t abi_version;
@@ -35,6 +35,8 @@ struct VisualRuntimeAPI {
   void (*resize)(VisualRuntimeState *, uint32_t, uint32_t);
   void (*update)(VisualRuntimeState *, float);
   void (*shutdown)(VisualRuntimeState *);
+  void (*pan)(VisualRuntimeState *, float x, float y);
+  void (*zoom)(VisualRuntimeState *, float factor, float pivot_x, float pivot_y);
 };
 
 extern "C" {

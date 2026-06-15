@@ -50,6 +50,20 @@ void VisualRuntimeHost::resize(uint32_t width, uint32_t height) {
   module_->resize(width, height);
 }
 
+void VisualRuntimeHost::pan(float x, float y) {
+  if (!module_)
+    return;
+  
+  module_->pan(x, y);
+}
+
+void VisualRuntimeHost::zoom(float factor, float pivot_x, float pivot_y) {
+  if (!module_)
+    return;
+
+  module_->zoom(factor, pivot_x, pivot_y);
+}
+
 void VisualRuntimeHost::tick(float dt) {
   if (!module_)
     return;

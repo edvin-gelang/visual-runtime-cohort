@@ -31,14 +31,27 @@ static void visual_runtime_shutdown_impl(VisualRuntimeState *) {
   g_renderer.shutdown();
 }
 
+static void visual_runtime_pan_impl(VisualRuntimeState *, float x, float y) {
+  g_renderer.pan(x, y);
+}
+
+static void visual_runtime_zoom_impl(VisualRuntimeState *, float factor, float pivot_x, float pivot_y) {
+  g_renderer.zoom(factor, pivot_x, pivot_y);
+}
+
 extern "C" {
 
 const VisualRuntimeAPI *visual_runtime_get_api() {
   static const VisualRuntimeAPI api{
-      VISUAL_RUNTIME_API_VERSION,   sizeof(VisualRuntimeAPI),
-      VISUAL_RUNTIME_BACKEND_NAME,  visual_runtime_init_impl,
-      visual_runtime_resize_impl,   visual_runtime_update_impl,
+      VISUAL_RUNTIME_API_VERSION,   
+      sizeof(VisualRuntimeAPI),
+      VISUAL_RUNTIME_BACKEND_NAME,
+      visual_runtime_init_impl,
+      visual_runtime_resize_impl,
+      visual_runtime_update_impl,
       visual_runtime_shutdown_impl,
+      visual_runtime_pan_impl,
+      visual_runtime_zoom_impl,
   };
   return &api;
 }

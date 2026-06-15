@@ -17,6 +17,8 @@ struct Renderer {
 
   bool init(SurfaceDescriptor *surface);
   void resize(uint32_t width, uint32_t height);
+  void pan(float x, float y);
+  void zoom(float factor, float pivot_x, float pivot_y);
   void render_frame(float t);
   void shutdown();
 

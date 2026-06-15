@@ -1,3 +1,5 @@
+#include "glm/ext/matrix_float4x4.hpp"
+#include "glm/ext/matrix_transform.hpp"
 #define NS_PRIVATE_IMPLEMENTATION
 #define CA_PRIVATE_IMPLEMENTATION
 #define MTL_PRIVATE_IMPLEMENTATION
@@ -9,7 +11,8 @@
 
 #include <cstddef>
 #include <cstdio>
-#include <glm/mat4x4.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include "visual_runtime/camera.h"
 
 namespace {
 
@@ -19,7 +22,8 @@ struct Vertex {
 };
 
 struct FrameUniforms {
-  glm::mat4 matrix{1.0f};
+  glm::mat4 vp_matrix{1.0f};
+  glm::mat4 temp_object2world{1.0f};
 };
 
 void print_error(const char *context, NS::Error *error) {
@@ -38,6 +42,8 @@ void print_error(const char *context, NS::Error *error) {
 struct RendererBackend {
   bool init(SurfaceDescriptor *surface);
   void resize(uint32_t width, uint32_t height);
+  void pan(float x, float y);
+  void zoom(float factor, float pivot_x, float pivot_y);
   void render_frame(float t);
   void shutdown();
 
@@ -57,6 +63,7 @@ private:
   NS::UInteger vertex_count_ = 0;
   uint32_t render_width_ = 0;
   uint32_t render_height_ = 0;
+  Viewport viewport_;
 };
 
 Renderer::Renderer() = default;
@@ -74,6 +81,18 @@ bool Renderer::init(SurfaceDescriptor *surface) {
 void Renderer::resize(uint32_t width, uint32_t height) {
   if (backend_) {
     backend_->resize(width, height);
+  }
+}
+
+void Renderer::pan(float x, float y) {
+  if (backend_) {
+    backend_->pan(x, y);
+  }
+}
+
+void Renderer::zoom(float factor, float pivot_x, float pivot_y) {
+  if (backend_) {
+    backend_->zoom(factor, pivot_x, pivot_y);
   }
 }
 
@@ -280,23 +299,80 @@ bool RendererBackend::build_uniforms() {
   return true;
 }
 
+void RendererBackend::pan(float x, float y) {
+  if (render_width_ == 0 || render_height_ == 0) {
+    return;
+  }
+
+  float visible[2];
+  viewport_.camera.visible_extents(render_width_, render_height_, visible);
+
+  viewport_.camera.position[0] -= static_cast<double>(x) * (visible[0] / render_width_);
+  viewport_.camera.position[1] -= static_cast<double>(y) * (visible[1] / render_height_);
+
+  update_frame_uniforms();
+}
+
+void RendererBackend::zoom(float delta, float pivot_x, float pivot_y) {
+  if (render_width_ == 0 || render_height_ == 0)
+    return;
+
+  float visible[2];
+  viewport_.camera.visible_extents(render_width_, render_height_, visible);
+
+  const double offset_x = static_cast<double>(pivot_x) - render_width_ / 2.0;
+  const double offset_y = static_cast<double>(pivot_y) - render_height_ / 2.0;
+
+  const double world_x = viewport_.camera.position[0] + offset_x * (visible[0] / render_width_);
+  const double world_y = viewport_.camera.position[1] - offset_y * (visible[1] / render_height_);
+
+  viewport_.zoomExponent += delta;
+  viewport_.camera.scale = std::pow(2.0f, viewport_.zoomExponent);
+
+  float new_visible[2];
+  viewport_.camera.visible_extents(render_width_, render_height_, new_visible);
+
+  viewport_.camera.position[0] = world_x - offset_x * (new_visible[0] / render_width_);
+  viewport_.camera.position[1] = world_y + offset_y * (new_visible[1] / render_height_);
+
+  update_frame_uniforms();
+}
+
+glm::mat4 build_projection_matrix(float aspect) {
+  glm::mat4 projection_matrix = glm::mat4(1.0f);
+  if (aspect >= 1.0f) {
+    projection_matrix[0][0] = 1.0f / aspect;
+  } else {
+    projection_matrix[1][1] = aspect;
+  }
+
+  return projection_matrix;
+}
+
+glm::mat4 build_view_matrix(float scale) {
+  return glm::scale(glm::identity<glm::mat4>(), glm::vec3(scale, scale, 1.0f));
+}
+
 void RendererBackend::update_frame_uniforms() {
   if (!frame_uniform_buffer_) {
     return;
   }
 
-  FrameUniforms uniforms{};
+  glm::mat4 projection_matrix = glm::identity<glm::mat4>();
+  glm::mat4 view_matrix = glm::identity<glm::mat4>();
 
+  const float x = static_cast<float>(0 - viewport_.camera.position[0]);
+  const float y = static_cast<float>(0 - viewport_.camera.position[1]);
+  glm::mat4  object2world_matrix = glm::translate(glm::identity<glm::mat4>(), glm::vec3(x, y, 0.0f));
+  
   if (render_width_ > 0 && render_height_ > 0) {
-    const float aspect =
-        static_cast<float>(render_width_) / static_cast<float>(render_height_);
 
-    if (aspect >= 1.0f) {
-      uniforms.matrix[0][0] = 1.0f / aspect;
-    } else {
-      uniforms.matrix[1][1] = aspect;
-    }
+    const float aspect = static_cast<float>(render_width_) / static_cast<float>(render_height_);
+    projection_matrix = build_projection_matrix(aspect);
+    view_matrix = build_view_matrix(viewport_.camera.scale);
   }
+
+  FrameUniforms uniforms{projection_matrix * view_matrix, object2world_matrix};
 
   auto *contents =
       static_cast<FrameUniforms *>(frame_uniform_buffer_->contents());

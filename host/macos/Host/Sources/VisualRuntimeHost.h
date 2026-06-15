@@ -24,6 +24,8 @@ public:
   bool valid() const;
   void attachSurface(void *native_surface, uint32_t width, uint32_t height);
   void resize(uint32_t width, uint32_t height);
+  void pan(float x, float y);
+  void zoom(float factor, float pivot_x, float pivot_y);
   void tick(float dt);
   bool reload();
   std::string backendName() const;
